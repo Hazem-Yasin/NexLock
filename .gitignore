@@ -1,0 +1,25 @@
+## Build output
+bin/
+obj/
+out/
+
+## .NET
+*.user
+*.suo
+.vs/
+
+## NuGet
+packages/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Test results
+TestResults/
+*.trx
+
+## App data (never commit DB files)
+*.db
+*.db-shm
+*.db-wal
