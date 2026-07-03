@@ -69,11 +69,16 @@
                             Tag="Settings"
                             Style="{StaticResource NavButtonStyle}"
                             Click="NavButton_Click"/>
+                    <Button x:Name="NavEventLog"
+                            Content="Event Log"
+                            Tag="EventLog"
+                            Style="{StaticResource NavButtonStyle}"
+                            Click="NavButton_Click"/>
                 </StackPanel>
 
                 <!-- Version -->
                 <TextBlock Grid.Row="2"
-                           Text="v0.2.0"
+                           Text="v0.5.0"
                            FontSize="11"
                            Foreground="{StaticResource TextMutedBrush}"
                            Margin="20,0,20,16"/>

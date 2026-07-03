@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using NexLock.Application.Auth;
 using NexLock.Application.Blocking;
 using NexLock.Application.Common.Interfaces;
+using NexLock.Application.Dashboard;
 using NexLock.Application.Scheduling;
 using NexLock.Application.Website;
 using NexLock.Domain.Interfaces;
+using NexLock.Infrastructure.Notifications;  // NullNotificationService
 using NexLock.Infrastructure.Persistence;
 using NexLock.Infrastructure.Security;
 using NexLock.Infrastructure.Website;
@@ -74,6 +76,13 @@ public static class InfrastructureServiceExtensions
         // --- Scheduling + Focus Mode services ---
         services.AddScoped<ScheduleService>();
         services.AddScoped<FocusSessionService>();
+
+        // --- Dashboard + Event Log services ---
+        services.AddScoped<DashboardService>();
+        services.AddScoped<EventLogService>();
+
+        // --- Notifications (NullObject default — Service overrides with real toast) ---
+        services.AddSingleton<INotificationService, NullNotificationService>();
 
         return services;
     }

@@ -1,0 +1,169 @@
+<UserControl x:Class="NexLock.UI.Views.Dashboard.EventLogPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="UserControl_Loaded">
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Event Log"
+                       FontSize="20" FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"/>
+            <TextBlock Text="All blocking, focus, and schedule activity is recorded here."
+                       Foreground="{StaticResource TextMutedBrush}" FontSize="13"
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Filter bar -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1" CornerRadius="8"
+                Padding="16" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Event type -->
+                <StackPanel>
+                    <TextBlock Text="Event Type" FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4"/>
+                    <ComboBox ItemsSource="{Binding EventTypeFilters}"
+                              SelectedValuePath="Value"
+                              DisplayMemberPath="Label"
+                              SelectedValue="{Binding SelectedEventType}"/>
+                </StackPanel>
+
+                <!-- From -->
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="From (yyyy-MM-dd)" FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding FilterFrom, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="e.g. 2025-01-01"/>
+                </StackPanel>
+
+                <!-- To -->
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="To (yyyy-MM-dd)" FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding FilterTo, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="e.g. 2025-12-31"/>
+                </StackPanel>
+
+                <!-- Apply -->
+                <Button Grid.Column="6"
+                        Content="Apply Filter"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="14,8" VerticalAlignment="Bottom"
+                        Command="{Binding ApplyFilterCommand}"/>
+
+                <!-- Export -->
+                <Button Grid.Column="8"
+                        Content="Export CSV"
+                        Style="{StaticResource PrimaryButton}"
+                        Background="{StaticResource TextMutedBrush}"
+                        Padding="14,8" VerticalAlignment="Bottom"
+                        Command="{Binding ExportCsvCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Event table -->
+        <Border Grid.Row="2"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Column headers -->
+                <Border Grid.Row="0"
+                        Background="{StaticResource SurfaceBrush}"
+                        CornerRadius="8,8,0,0" Padding="16,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="140"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="240"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Time" FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="1" Text="Type" FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="2" Text="Target" FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="3" Text="Rule ID" FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                    </Grid>
+                </Border>
+
+                <ListView Grid.Row="1"
+                          ItemsSource="{Binding Events}"
+                          BorderThickness="0" Background="Transparent"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="16,8"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="240"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding OccurredAt}"
+                                           FontSize="12" FontFamily="Consolas"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding EventType}"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Target}"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="3" Text="{Binding RuleId}"
+                                           FontSize="11" FontFamily="Consolas"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!-- Status bar -->
+        <TextBlock Grid.Row="3" Text="{Binding StatusMessage}"
+                   Foreground="{StaticResource TextMutedBrush}" FontSize="12"
+                   Margin="0,8,0,0"/>
+    </Grid>
+</UserControl>

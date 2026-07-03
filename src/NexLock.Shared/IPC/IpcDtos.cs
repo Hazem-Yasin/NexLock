@@ -153,3 +153,44 @@ public sealed class StopFocusSessionIpcRequest
 {
     [Key(0)] public bool OverrideUsed { get; set; }
 }
+
+// ── Dashboard / Event Log DTOs ────────────────────────────────────────────────
+
+[MessagePackObject]
+public sealed class DashboardStatsIpcDto
+{
+    [Key(0)]  public int BlockedAppsToday { get; set; }
+    [Key(1)]  public int BlockedWebsitesToday { get; set; }
+    [Key(2)]  public int BlockedAppsThisWeek { get; set; }
+    [Key(3)]  public int BlockedWebsitesThisWeek { get; set; }
+    [Key(4)]  public int BlockedAppsThisMonth { get; set; }
+    [Key(5)]  public int BlockedWebsitesThisMonth { get; set; }
+    [Key(6)]  public int FocusSessionsToday { get; set; }
+    [Key(7)]  public int TotalFocusMinutesToday { get; set; }
+    [Key(8)]  public int TotalFocusMinutesThisWeek { get; set; }
+    [Key(9)]  public bool IsFocusModeActive { get; set; }
+    [Key(10)] public bool IsAnyScheduleActive { get; set; }
+    [Key(11)] public DateTime GeneratedAt { get; set; }
+}
+
+[MessagePackObject]
+public sealed class RecentEventIpcDto
+{
+    [Key(0)] public Guid Id { get; set; }
+    [Key(1)] public int EventType { get; set; }     // maps to BlockEventType
+    [Key(2)] public DateTime OccurredAt { get; set; }
+    [Key(3)] public string? ProcessName { get; set; }
+    [Key(4)] public string? ExecutablePath { get; set; }
+    [Key(5)] public string? Url { get; set; }
+    [Key(6)] public string? MatchedPattern { get; set; }
+    [Key(7)] public Guid? TriggeringRuleId { get; set; }
+}
+
+[MessagePackObject]
+public sealed class GetFilteredEventsIpcRequest
+{
+    [Key(0)] public DateTime? From { get; set; }
+    [Key(1)] public DateTime? To { get; set; }
+    [Key(2)] public int? EventType { get; set; }    // null = all types
+    [Key(3)] public int MaxResults { get; set; } = 200;
+}

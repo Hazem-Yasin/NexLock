@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using MessagePack;
 using NexLock.Application.Blocking;
+using NexLock.Application.Dashboard;
 using NexLock.Application.Scheduling;
 using NexLock.Application.Website;
 using NexLock.Domain.Enums;
@@ -164,6 +165,18 @@ public sealed class IpcServer(
                 scope, message, ct),
 
             IpcMessageType.GetActiveFocusSession => await HandleGetActiveFocusSessionAsync(
+                scope, message, ct),
+
+            IpcMessageType.GetDashboardStats => await HandleGetDashboardStatsAsync(
+                scope, message, ct),
+
+            IpcMessageType.GetRecentEvents => await HandleGetRecentEventsAsync(
+                scope, message, ct),
+
+            IpcMessageType.GetFilteredEvents => await HandleGetFilteredEventsAsync(
+                scope, message, ct),
+
+            IpcMessageType.ExportEventsCsv => await HandleExportEventsCsvAsync(
                 scope, message, ct),
 
             _ => Error(message.RequestId, $"Unhandled message type: {message.Type}")
@@ -482,6 +495,80 @@ public sealed class IpcServer(
         RemainingSeconds = (long)s.RemainingTime.TotalSeconds,
         IsExpired = s.IsExpired, ActualEndTime = s.ActualEndTime,
         OverrideUsed = s.OverrideUsed, CreatedAt = s.CreatedAt
+    };
+
+    // ── Dashboard + Event Log handlers ───────────────────────────────────────
+
+    private static async Task<IpcResponse> HandleGetDashboardStatsAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<DashboardService>();
+        var stats = await svc.GetStatsAsync(ct);
+        var dto = new DashboardStatsIpcDto
+        {
+            BlockedAppsToday          = stats.BlockedAppsToday,
+            BlockedWebsitesToday      = stats.BlockedWebsitesToday,
+            BlockedAppsThisWeek       = stats.BlockedAppsThisWeek,
+            BlockedWebsitesThisWeek   = stats.BlockedWebsitesThisWeek,
+            BlockedAppsThisMonth      = stats.BlockedAppsThisMonth,
+            BlockedWebsitesThisMonth  = stats.BlockedWebsitesThisMonth,
+            FocusSessionsToday        = stats.FocusSessionsToday,
+            TotalFocusMinutesToday    = stats.TotalFocusMinutesToday,
+            TotalFocusMinutesThisWeek = stats.TotalFocusMinutesThisWeek,
+            IsFocusModeActive         = stats.IsFocusModeActive,
+            IsAnyScheduleActive       = stats.IsAnyScheduleActive,
+            GeneratedAt               = stats.GeneratedAt
+        };
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto));
+    }
+
+    private static async Task<IpcResponse> HandleGetRecentEventsAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<DashboardService>();
+        var events = await svc.GetRecentEventsAsync(50, ct);
+        var dtos = events.Select(ToEventDto).ToList();
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(dtos));
+    }
+
+    private static async Task<IpcResponse> HandleGetFilteredEventsAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<GetFilteredEventsIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<EventLogService>();
+            var filter = new EventLogFilterRequest(
+                req.From, req.To,
+                req.EventType.HasValue ? (BlockEventType)req.EventType.Value : null,
+                req.MaxResults);
+            var events = await svc.GetFilteredAsync(filter, ct);
+            var dtos = events.Select(ToEventDto).ToList();
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dtos));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleExportEventsCsvAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        try
+        {
+            var svc = scope.ServiceProvider.GetRequiredService<EventLogService>();
+            var filter = new EventLogFilterRequest(MaxResults: 5000);
+            var csv = await svc.ExportCsvAsync(filter, ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(csv));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static RecentEventIpcDto ToEventDto(RecentEventDto e) => new()
+    {
+        Id = e.Id, EventType = e.EventType, OccurredAt = e.OccurredAt,
+        ProcessName = e.ProcessName, ExecutablePath = e.ExecutablePath,
+        Url = e.Url, MatchedPattern = e.MatchedPattern,
+        TriggeringRuleId = e.TriggeringRuleId
     };
 
     private static IpcResponse Ok(Guid requestId, byte[]? payload) =>

@@ -1,6 +1,8 @@
+using NexLock.Application.Common.Interfaces;
 using NexLock.Infrastructure.Extensions;
 using NexLock.Infrastructure.Windows;
 using NexLock.Service.IPC;
+using NexLock.Service.Notifications;
 using NexLock.Service.Workers;
 using NexLock.Shared.Constants;
 
@@ -17,6 +19,9 @@ builder.Services.AddWindowsService(options =>
 
 // Infrastructure (DB, repositories, security services, block rule cache, monitors)
 builder.Services.AddInfrastructure(AppConstants.DatabasePath);
+
+// Override the default NullNotificationService with the real WinRT toast implementation
+builder.Services.AddSingleton<INotificationService, ToastNotificationService>();
 
 // IPC server (Named Pipe)
 builder.Services.AddSingleton<IpcServer>();

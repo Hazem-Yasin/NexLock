@@ -53,8 +53,8 @@ public enum IpcMessageType
     StopFocusSession      = 21,
     GetActiveFocusSession = 22,
 
-    // Events
-    GetRecentEvents = 30,
+    // Events (legacy stub — superseded by GetRecentEvents = 71)
+    GetRecentEventsLegacy = 30,
 
     // Schedules
     GetSchedules            = 40,
@@ -74,4 +74,10 @@ public enum IpcMessageType
     DeleteWebsiteRule = 62,
     ToggleWebsiteRule = 63,
     EvaluateUrl       = 64,
+
+    // Dashboard & Logging
+    GetDashboardStats = 70,
+    GetRecentEvents   = 71,  // replaces GetRecentEventsLegacy (30)
+    GetFilteredEvents = 72,
+    ExportEventsCsv   = 73,
 }

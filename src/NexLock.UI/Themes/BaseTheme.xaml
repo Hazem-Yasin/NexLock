@@ -156,6 +156,28 @@
         </Setter>
     </Style>
 
+    <!-- ===== Stat Card (Dashboard) ===== -->
+    <Style x:Key="StatCard" TargetType="Border">
+        <Setter Property="Background"    Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush"   Value="{StaticResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius"  Value="8"/>
+        <Setter Property="Padding"       Value="16,14"/>
+        <Setter Property="Margin"        Value="0,0,12,12"/>
+    </Style>
+
+    <Style x:Key="StatLabel" TargetType="TextBlock">
+        <Setter Property="FontSize"     Value="12"/>
+        <Setter Property="Foreground"   Value="{StaticResource TextMutedBrush}"/>
+        <Setter Property="Margin"       Value="0,0,0,6"/>
+    </Style>
+
+    <Style x:Key="StatValue" TargetType="TextBlock">
+        <Setter Property="FontSize"     Value="28"/>
+        <Setter Property="FontWeight"   Value="Bold"/>
+        <Setter Property="Foreground"   Value="{StaticResource TextPrimaryBrush}"/>
+    </Style>
+
     <!-- ===== Dark PasswordBox template (for lock screen) ===== -->
     <ControlTemplate x:Key="DarkPasswordBoxTemplate" TargetType="PasswordBox">
         <Border Background="{TemplateBinding Background}"

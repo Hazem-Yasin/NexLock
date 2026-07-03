@@ -174,6 +174,23 @@ public sealed class IpcClient
                 OverrideUsed = overrideUsed
             }), ct);
 
+    // ── Dashboard + Event Log helpers ────────────────────────────────────────
+
+    public Task<IpcResponse> GetDashboardStatsAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetDashboardStats, null, ct);
+
+    public Task<IpcResponse> GetRecentEventsAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetRecentEvents, null, ct);
+
+    public Task<IpcResponse> GetFilteredEventsAsync(
+        GetFilteredEventsIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetFilteredEvents,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> ExportEventsCsvAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.ExportEventsCsv, null, ct);
+
     // ── Wire protocol ────────────────────────────────────────────────────────
 
     private static async Task WriteMessageAsync(
