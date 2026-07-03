@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NexLock.Application/NexLock.Application.csproj" />
+    <Project Path="src/NexLock.Domain/NexLock.Domain.csproj" />
+    <Project Path="src/NexLock.Infrastructure/NexLock.Infrastructure.csproj" />
+    <Project Path="src/NexLock.Service/NexLock.Service.csproj" />
+    <Project Path="src/NexLock.Shared/NexLock.Shared.csproj" />
+    <Project Path="src/NexLock.UI/NexLock.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NexLock.Application.Tests/NexLock.Application.Tests.csproj" />
+    <Project Path="tests/NexLock.Domain.Tests/NexLock.Domain.Tests.csproj" />
+    <Project Path="tests/NexLock.Infrastructure.Tests/NexLock.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

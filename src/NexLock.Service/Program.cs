@@ -1,0 +1,41 @@
+using NexLock.Infrastructure.Extensions;
+using NexLock.Service.IPC;
+using NexLock.Service.Workers;
+using NexLock.Shared.Constants;
+
+// Ensure app data directory exists
+Directory.CreateDirectory(AppConstants.AppDataPath);
+
+var builder = Host.CreateApplicationBuilder(args);
+
+// Configure as a Windows Service (no-op when run as console)
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = AppConstants.ServiceName;
+});
+
+// Infrastructure (DB, repositories, security services)
+builder.Services.AddInfrastructure(AppConstants.DatabasePath);
+
+// IPC server (Named Pipe)
+builder.Services.AddSingleton<IpcServer>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<IpcServer>());
+
+// Core enforcement workers
+builder.Services.AddHostedService<EnforcementWorker>();
+
+// Logging: EventLog when running as service, Console when running interactively
+builder.Services.AddLogging(logging =>
+{
+    logging.AddEventLog(settings =>
+    {
+        settings.SourceName = AppConstants.ServiceDisplayName;
+    });
+});
+
+var host = builder.Build();
+
+// Apply DB migrations and seed data on startup
+await host.Services.InitialiseDatabaseAsync();
+
+await host.RunAsync();

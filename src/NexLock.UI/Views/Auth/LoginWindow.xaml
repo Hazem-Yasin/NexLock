@@ -1,0 +1,86 @@
+<Window x:Class="NexLock.UI.Views.Auth.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NexLock — Unlock"
+        Width="420" Height="520"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        WindowStyle="SingleBorderWindow">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Main card -->
+        <Border Grid.Row="0"
+                Background="{StaticResource SurfaceBrush}"
+                CornerRadius="0"
+                Padding="48,40">
+            <StackPanel VerticalAlignment="Center">
+
+                <!-- Logo / Title -->
+                <TextBlock Text="🔒"
+                           FontSize="48"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8"/>
+
+                <TextBlock Text="NexLock"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Margin="0,0,0,4"/>
+
+                <TextBlock Text="Enter your master password to unlock"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Margin="0,0,0,32"/>
+
+                <!-- Password field -->
+                <TextBlock Text="Master Password"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,6"/>
+                <PasswordBox x:Name="PasswordBox"
+                             Height="42"
+                             PasswordChar="●"
+                             KeyDown="PasswordBox_KeyDown"/>
+
+                <!-- Error message -->
+                <TextBlock x:Name="ErrorText"
+                           Foreground="{StaticResource DangerBrush}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"
+                           Visibility="Collapsed"/>
+
+                <!-- Login button -->
+                <Button x:Name="LoginButton"
+                        Content="Unlock"
+                        Style="{StaticResource PrimaryButton}"
+                        Height="44"
+                        Margin="0,24,0,0"
+                        Click="LoginButton_Click"/>
+
+                <!-- Loading indicator -->
+                <TextBlock x:Name="LoadingText"
+                           Text="Verifying..."
+                           HorizontalAlignment="Center"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Margin="0,12,0,0"
+                           Visibility="Collapsed"/>
+
+            </StackPanel>
+        </Border>
+
+        <!-- Footer -->
+        <TextBlock Grid.Row="1"
+                   Text="Protected by NexLock"
+                   HorizontalAlignment="Center"
+                   Foreground="{StaticResource TextMutedBrush}"
+                   FontSize="11"
+                   Margin="0,12,0,12"/>
+    </Grid>
+</Window>

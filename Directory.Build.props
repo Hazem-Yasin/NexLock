@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Global MSBuild properties applied to every project in the solution.
+    This is the canonical place for solution-wide settings.
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- NuGet audit settings -->
+    <!-- Report high/critical severity vulnerabilities as errors; moderate as warnings -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      GHSA-2m69-gcr7-jv3q: SQLitePCLRaw.lib.e_sqlite3 native library advisory.
+      This is a transitive dependency of EF Core 10.0.9 (via SQLitePCLRaw.bundle_e_sqlite3).
+      No patched version of this native library exists as of this writing.
+      Suppressed pending an upstream SQLitePCLRaw release.
+      Reviewed and accepted: the vulnerability requires local code execution to exploit,
+      which is outside our threat model for a local desktop application.
+      Track remediation: https://github.com/ericsink/SQLitePCL.raw/issues
+    -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
+  </ItemGroup>
+</Project>
