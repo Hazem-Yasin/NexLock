@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexLock.Application.Auth;
 using NexLock.Application.Blocking;
 using NexLock.Application.Common.Interfaces;
+using NexLock.Application.Scheduling;
 using NexLock.Application.Website;
 using NexLock.Domain.Interfaces;
 using NexLock.Infrastructure.Persistence;
@@ -69,6 +70,10 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<IHostsFileManager, HostsFileManager>();
         services.AddSingleton<IDnsSinkhole, DnsSinkhole>();
         services.AddSingleton<IWfpEngine, WfpEngine>();
+
+        // --- Scheduling + Focus Mode services ---
+        services.AddScoped<ScheduleService>();
+        services.AddScoped<FocusSessionService>();
 
         return services;
     }

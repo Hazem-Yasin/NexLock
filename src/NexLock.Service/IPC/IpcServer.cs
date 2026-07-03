@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using MessagePack;
 using NexLock.Application.Blocking;
+using NexLock.Application.Scheduling;
 using NexLock.Application.Website;
 using NexLock.Domain.Enums;
 using NexLock.Shared.IPC;
@@ -136,6 +137,33 @@ public sealed class IpcServer(
                 scope, message, ct),
 
             IpcMessageType.ToggleWebsiteRule => await HandleToggleWebsiteRuleAsync(
+                scope, message, ct),
+
+            IpcMessageType.GetSchedules => await HandleGetSchedulesAsync(
+                scope, message, ct),
+
+            IpcMessageType.AddDailySchedule => await HandleAddDailyScheduleAsync(
+                scope, message, ct),
+
+            IpcMessageType.AddWeeklySchedule => await HandleAddWeeklyScheduleAsync(
+                scope, message, ct),
+
+            IpcMessageType.AddSpecificDateSchedule => await HandleAddSpecificDateScheduleAsync(
+                scope, message, ct),
+
+            IpcMessageType.DeleteSchedule => await HandleDeleteScheduleAsync(
+                scope, message, ct),
+
+            IpcMessageType.ToggleSchedule => await HandleToggleScheduleAsync(
+                scope, message, ct),
+
+            IpcMessageType.StartFocusSession => await HandleStartFocusSessionAsync(
+                scope, message, ct),
+
+            IpcMessageType.StopFocusSession => await HandleStopFocusSessionAsync(
+                scope, message, ct),
+
+            IpcMessageType.GetActiveFocusSession => await HandleGetActiveFocusSessionAsync(
                 scope, message, ct),
 
             _ => Error(message.RequestId, $"Unhandled message type: {message.Type}")
@@ -308,6 +336,153 @@ public sealed class IpcServer(
         }
         catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
     }
+
+    // ── Schedule handlers ─────────────────────────────────────────────────────
+
+    private static async Task<IpcResponse> HandleGetSchedulesAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedules = await svc.GetAllAsync(ct);
+        var dtos = schedules.Select(s => new ScheduleIpcDto
+        {
+            Id = s.Id, Name = s.Name, Description = s.Description,
+            Type = s.Type, IsEnabled = s.IsEnabled,
+            StartTime = s.StartTime, EndTime = s.EndTime,
+            ActiveDays = s.ActiveDays,
+            SpecificDate = s.SpecificDate,
+            AbsoluteStart = s.AbsoluteStart, AbsoluteEnd = s.AbsoluteEnd,
+            DurationMinutes = s.DurationMinutes,
+            IsCurrentlyActive = s.IsCurrentlyActive,
+            CreatedAt = s.CreatedAt, UpdatedAt = s.UpdatedAt
+        }).ToList();
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(dtos));
+    }
+
+    private static async Task<IpcResponse> HandleAddDailyScheduleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<AddDailyScheduleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            var dto = await svc.CreateDailyAsync(new CreateDailyScheduleRequest(
+                req.Name, req.StartTime, req.EndTime,
+                (DayOfWeekFlags)req.ActiveDays, req.Description), ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto.Id));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleAddWeeklyScheduleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<AddWeeklyScheduleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            var dto = await svc.CreateWeeklyAsync(new CreateWeeklyScheduleRequest(
+                req.Name, req.StartTime, req.EndTime,
+                (DayOfWeekFlags)req.ActiveDays, req.Description), ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto.Id));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleAddSpecificDateScheduleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<AddSpecificDateScheduleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            var dto = await svc.CreateSpecificDateAsync(new CreateSpecificDateScheduleRequest(
+                req.Name, req.Date, req.StartTime, req.EndTime, req.Description), ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto.Id));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleDeleteScheduleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var id = MessagePackSerializer.Deserialize<Guid>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            await svc.DeleteAsync(id, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleToggleScheduleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<ToggleRuleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+            await svc.ToggleAsync(req.RuleId, req.Enable, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    // ── Focus session handlers ────────────────────────────────────────────────
+
+    private static async Task<IpcResponse> HandleStartFocusSessionAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<StartFocusSessionIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<FocusSessionService>();
+            var dto = await svc.StartSessionAsync(
+                new StartFocusSessionRequest(req.Name, req.DurationMinutes), ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(ToFocusDto(dto)));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleStopFocusSessionAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<StopFocusSessionIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<FocusSessionService>();
+            await svc.StopSessionAsync(req.OverrideUsed, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleGetActiveFocusSessionAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<FocusSessionService>();
+        var dto = await svc.GetActiveSessionAsync(ct);
+        if (dto == null) return Ok(msg.RequestId, null);
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(ToFocusDto(dto)));
+    }
+
+    private static FocusSessionIpcDto ToFocusDto(FocusSessionDto s) => new()
+    {
+        Id = s.Id, Name = s.Name, State = s.State,
+        PlannedStartTime = s.PlannedStartTime, PlannedEndTime = s.PlannedEndTime,
+        PlannedDurationMinutes = s.PlannedDurationMinutes,
+        RemainingSeconds = (long)s.RemainingTime.TotalSeconds,
+        IsExpired = s.IsExpired, ActualEndTime = s.ActualEndTime,
+        OverrideUsed = s.OverrideUsed, CreatedAt = s.CreatedAt
+    };
 
     private static IpcResponse Ok(Guid requestId, byte[]? payload) =>
         new() { Success = true, RequestId = requestId, Payload = payload };

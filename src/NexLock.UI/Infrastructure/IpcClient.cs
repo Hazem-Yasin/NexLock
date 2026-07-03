@@ -114,6 +114,66 @@ public sealed class IpcClient
                 Enable = enable
             }), ct);
 
+    // ── Schedule helpers ─────────────────────────────────────────────────────
+
+    public Task<IpcResponse> GetSchedulesAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetSchedules, null, ct);
+
+    public Task<IpcResponse> AddDailyScheduleAsync(
+        AddDailyScheduleIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.AddDailySchedule,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> AddWeeklyScheduleAsync(
+        AddWeeklyScheduleIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.AddWeeklySchedule,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> AddSpecificDateScheduleAsync(
+        AddSpecificDateScheduleIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.AddSpecificDateSchedule,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> DeleteScheduleAsync(
+        Guid scheduleId,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.DeleteSchedule,
+            MessagePackSerializer.Serialize(scheduleId), ct);
+
+    public Task<IpcResponse> ToggleScheduleAsync(
+        Guid scheduleId,
+        bool enable,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.ToggleSchedule,
+            MessagePackSerializer.Serialize(new ToggleRuleIpcRequest
+            {
+                RuleId = scheduleId,
+                Enable = enable
+            }), ct);
+
+    // ── Focus session helpers ────────────────────────────────────────────────
+
+    public Task<IpcResponse> GetActiveFocusSessionAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetActiveFocusSession, null, ct);
+
+    public Task<IpcResponse> StartFocusSessionAsync(
+        StartFocusSessionIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.StartFocusSession,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> StopFocusSessionAsync(
+        bool overrideUsed = false,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.StopFocusSession,
+            MessagePackSerializer.Serialize(new StopFocusSessionIpcRequest
+            {
+                OverrideUsed = overrideUsed
+            }), ct);
+
     // ── Wire protocol ────────────────────────────────────────────────────────
 
     private static async Task WriteMessageAsync(

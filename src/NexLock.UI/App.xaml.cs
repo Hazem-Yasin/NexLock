@@ -72,6 +72,8 @@ public partial class App : WpfApplication
                 services.AddTransient<SetupViewModel>();
                 services.AddTransient<BlockRulesViewModel>();
                 services.AddTransient<WebsiteBlockingViewModel>();
+                services.AddTransient<SchedulesViewModel>();
+                services.AddSingleton<FocusModeViewModel>();
             })
             .Build();
     }
@@ -101,7 +103,9 @@ public partial class App : WpfApplication
     {
         var blockRulesVm = _host!.Services.GetRequiredService<BlockRulesViewModel>();
         var websiteVm    = _host.Services.GetRequiredService<WebsiteBlockingViewModel>();
-        var shell = new MainShellWindow(blockRulesVm, websiteVm);
+        var schedulesVm  = _host.Services.GetRequiredService<SchedulesViewModel>();
+        var focusVm      = _host.Services.GetRequiredService<FocusModeViewModel>();
+        var shell = new MainShellWindow(blockRulesVm, websiteVm, schedulesVm, focusVm);
         shell.Show();
     }
 }

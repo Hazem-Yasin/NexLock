@@ -41,29 +41,31 @@ public enum IpcMessageType
     Ping = 0,
     GetServiceStatus = 1,
 
-    // Block rules
-    GetBlockRules = 10,
-    AddBlockRule = 11,
+    // Application block rules
+    GetBlockRules   = 10,
+    AddBlockRule    = 11,
     UpdateBlockRule = 12,
     DeleteBlockRule = 13,
     ToggleBlockRule = 14,
 
-    // Focus
-    StartFocusSession = 20,
-    StopFocusSession = 21,
+    // Focus Mode
+    StartFocusSession     = 20,
+    StopFocusSession      = 21,
     GetActiveFocusSession = 22,
 
     // Events
     GetRecentEvents = 30,
 
     // Schedules
-    GetSchedules = 40,
-    AddSchedule = 41,
-    UpdateSchedule = 42,
-    DeleteSchedule = 43,
+    GetSchedules            = 40,
+    AddDailySchedule        = 41,
+    AddWeeklySchedule       = 42,
+    AddSpecificDateSchedule = 43,
+    DeleteSchedule          = 44,
+    ToggleSchedule          = 45,
 
     // Settings
-    GetSettings = 50,
+    GetSettings   = 50,
     UpdateSettings = 51,
 
     // Website blocking

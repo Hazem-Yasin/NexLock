@@ -1,0 +1,141 @@
+<UserControl x:Class="NexLock.UI.Views.Scheduling.FocusModePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:NexLock.UI.ViewModels"
+             Loaded="UserControl_Loaded">
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <TextBlock Text="Focus Mode"
+                       FontSize="20" FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"/>
+            <TextBlock Text="Start a timed session. Only approved applications and websites will be accessible."
+                       Foreground="{StaticResource TextMutedBrush}" FontSize="13"
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Content area — switches between Idle and Active panels -->
+        <Grid Grid.Row="1">
+
+            <!-- ── IDLE PANEL ──────────────────────────────────────────────── -->
+            <Border Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="8"
+                    Padding="32" MaxWidth="520"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <StackPanel>
+                    <!-- Session name -->
+                    <TextBlock Text="Session Name"
+                               FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                               Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding NewSessionName, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="15" Padding="8" Margin="0,0,0,16"
+                             ToolTip="e.g. Deep Work"/>
+
+                    <!-- Duration selector -->
+                    <TextBlock Text="Duration"
+                               FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                               Margin="0,0,0,4"/>
+                    <ComboBox ItemsSource="{Binding DurationPresets}"
+                              SelectedValuePath="Minutes"
+                              DisplayMemberPath="Label"
+                              SelectedValue="{Binding NewDurationMinutes}"
+                              Padding="8,6"
+                              Margin="0,0,0,24"/>
+
+                    <!-- Start button -->
+                    <Button Content="▶  Start Focus Session"
+                            Style="{StaticResource PrimaryButton}"
+                            FontSize="14" Padding="20,10"
+                            HorizontalAlignment="Stretch"
+                            Command="{Binding StartFocusCommand}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ── ACTIVE PANEL ────────────────────────────────────────────── -->
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFocusActive}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+
+                <StackPanel>
+                    <!-- Session label -->
+                    <TextBlock Text="{Binding SessionLabel}"
+                               FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,16"/>
+
+                    <!-- Countdown clock -->
+                    <TextBlock Text="{Binding CountdownDisplay}"
+                               FontSize="56" FontWeight="Bold"
+                               Foreground="{StaticResource AccentBrush}"
+                               HorizontalAlignment="Center"
+                               FontFamily="Consolas, Courier New"
+                               Margin="0,0,0,32"/>
+
+                    <!-- Stop button -->
+                    <Button Content="■  Stop Session"
+                            Style="{StaticResource PrimaryButton}"
+                            Background="{StaticResource DangerBrush}"
+                            FontSize="13" Padding="20,10"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,0,0,12"
+                            Command="{Binding StopFocusCommand}"/>
+
+                    <!-- Emergency override -->
+                    <Border BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="12"
+                            Background="{StaticResource BackgroundBrush}">
+                        <StackPanel>
+                            <TextBlock Text="Emergency Override"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Margin="0,0,0,6"/>
+                            <TextBlock Text="Use this only if you need to stop focus mode early. This action is logged."
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,8"/>
+                            <Button Content="Use Emergency Override"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Background="{StaticResource DangerBrush}"
+                                    FontSize="11" Padding="12,6"
+                                    Command="{Binding OverrideCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Status bar -->
+        <TextBlock Grid.Row="2" Text="{Binding StatusMessage}"
+                   Foreground="{StaticResource TextMutedBrush}" FontSize="12"
+                   Margin="0,8,0,0"/>
+    </Grid>
+</UserControl>

@@ -70,3 +70,86 @@ public sealed class WebsiteRuleIpcDto
     [Key(7)] public int Priority { get; set; }
     [Key(8)] public DateTime CreatedAt { get; set; }
 }
+
+// ── Schedule DTOs ─────────────────────────────────────────────────────────────
+
+[MessagePackObject]
+public sealed class AddDailyScheduleIpcRequest
+{
+    [Key(0)] public string Name { get; set; } = string.Empty;
+    [Key(1)] public TimeOnly StartTime { get; set; }
+    [Key(2)] public TimeOnly EndTime { get; set; }
+    [Key(3)] public int ActiveDays { get; set; }    // maps to DayOfWeekFlags bitmask
+    [Key(4)] public string Description { get; set; } = string.Empty;
+}
+
+[MessagePackObject]
+public sealed class AddWeeklyScheduleIpcRequest
+{
+    [Key(0)] public string Name { get; set; } = string.Empty;
+    [Key(1)] public TimeOnly StartTime { get; set; }
+    [Key(2)] public TimeOnly EndTime { get; set; }
+    [Key(3)] public int ActiveDays { get; set; }    // maps to DayOfWeekFlags bitmask
+    [Key(4)] public string Description { get; set; } = string.Empty;
+}
+
+[MessagePackObject]
+public sealed class AddSpecificDateScheduleIpcRequest
+{
+    [Key(0)] public string Name { get; set; } = string.Empty;
+    [Key(1)] public DateOnly Date { get; set; }
+    [Key(2)] public TimeOnly StartTime { get; set; }
+    [Key(3)] public TimeOnly EndTime { get; set; }
+    [Key(4)] public string Description { get; set; } = string.Empty;
+}
+
+[MessagePackObject]
+public sealed class ScheduleIpcDto
+{
+    [Key(0)]  public Guid Id { get; set; }
+    [Key(1)]  public string Name { get; set; } = string.Empty;
+    [Key(2)]  public string Description { get; set; } = string.Empty;
+    [Key(3)]  public int Type { get; set; }         // maps to ScheduleType
+    [Key(4)]  public bool IsEnabled { get; set; }
+    [Key(5)]  public TimeOnly? StartTime { get; set; }
+    [Key(6)]  public TimeOnly? EndTime { get; set; }
+    [Key(7)]  public int ActiveDays { get; set; }   // maps to DayOfWeekFlags bitmask
+    [Key(8)]  public DateOnly? SpecificDate { get; set; }
+    [Key(9)]  public DateTime? AbsoluteStart { get; set; }
+    [Key(10)] public DateTime? AbsoluteEnd { get; set; }
+    [Key(11)] public int? DurationMinutes { get; set; }
+    [Key(12)] public bool IsCurrentlyActive { get; set; }
+    [Key(13)] public DateTime CreatedAt { get; set; }
+    [Key(14)] public DateTime UpdatedAt { get; set; }
+}
+
+// ── Focus Session DTOs ────────────────────────────────────────────────────────
+
+[MessagePackObject]
+public sealed class StartFocusSessionIpcRequest
+{
+    [Key(0)] public string Name { get; set; } = string.Empty;
+    [Key(1)] public int DurationMinutes { get; set; }
+}
+
+[MessagePackObject]
+public sealed class FocusSessionIpcDto
+{
+    [Key(0)] public Guid Id { get; set; }
+    [Key(1)] public string Name { get; set; } = string.Empty;
+    [Key(2)] public int State { get; set; }             // maps to FocusModeState
+    [Key(3)] public DateTime PlannedStartTime { get; set; }
+    [Key(4)] public DateTime PlannedEndTime { get; set; }
+    [Key(5)] public int PlannedDurationMinutes { get; set; }
+    [Key(6)] public long RemainingSeconds { get; set; } // TimeSpan serialised as seconds
+    [Key(7)] public bool IsExpired { get; set; }
+    [Key(8)] public DateTime? ActualEndTime { get; set; }
+    [Key(9)] public bool OverrideUsed { get; set; }
+    [Key(10)] public DateTime CreatedAt { get; set; }
+}
+
+[MessagePackObject]
+public sealed class StopFocusSessionIpcRequest
+{
+    [Key(0)] public bool OverrideUsed { get; set; }
+}
