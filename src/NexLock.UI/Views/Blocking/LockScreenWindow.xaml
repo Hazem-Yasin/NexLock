@@ -1,0 +1,121 @@
+<Window x:Class="NexLock.UI.Views.Blocking.LockScreenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#CC000000"
+        Topmost="True"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowState="Maximized"
+        KeyDown="Window_KeyDown">
+
+    <Grid>
+        <!-- Dark overlay with centred content card -->
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#1F2328"
+                CornerRadius="12"
+                Padding="48,40"
+                MinWidth="440"
+                MaxWidth="560">
+            <StackPanel>
+
+                <!-- Lock icon -->
+                <TextBlock Text="🔒"
+                           FontSize="56"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,12"/>
+
+                <!-- Title -->
+                <TextBlock x:Name="TitleText"
+                           Text="Application Blocked"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="White"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8"/>
+
+                <!-- Blocked app name -->
+                <TextBlock x:Name="AppNameText"
+                           FontSize="15"
+                           Foreground="#9CA3AF"
+                           HorizontalAlignment="Center"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,0,0,8"/>
+
+                <!-- Rule name -->
+                <TextBlock x:Name="RuleNameText"
+                           FontSize="13"
+                           Foreground="#6B7280"
+                           HorizontalAlignment="Center"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,0,0,32"/>
+
+                <!-- Password override field -->
+                <TextBlock Text="Enter master password to override:"
+                           FontSize="13"
+                           Foreground="#9CA3AF"
+                           Margin="0,0,0,8"/>
+
+                <PasswordBox x:Name="PasswordBox"
+                             Height="44"
+                             PasswordChar="●"
+                             Background="#374151"
+                             Foreground="White"
+                             BorderBrush="#4B5563"
+                             BorderThickness="1"
+                             Padding="12,8"
+                             KeyDown="PasswordBox_KeyDown"
+                             Template="{StaticResource DarkPasswordBoxTemplate}"/>
+
+                <!-- Error -->
+                <TextBlock x:Name="ErrorText"
+                           Foreground="#F87171"
+                           FontSize="12"
+                           Margin="0,6,0,0"
+                           Visibility="Collapsed"/>
+
+                <!-- Override button -->
+                <Button x:Name="OverrideButton"
+                        Content="Override"
+                        Height="44"
+                        Margin="0,16,0,0"
+                        Click="OverrideButton_Click"
+                        Background="#3B82F6"
+                        Foreground="White"
+                        BorderThickness="0"
+                        Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}"
+                                    CornerRadius="8"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="#2563EB"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <!-- Dismiss (auto-dismiss info) -->
+                <TextBlock x:Name="DismissText"
+                           Text="This window will close automatically once the blocked application exits."
+                           FontSize="11"
+                           Foreground="#4B5563"
+                           HorizontalAlignment="Center"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,20,0,0"/>
+
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

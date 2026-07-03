@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NexLock.Application.Auth;
+using NexLock.Application.Blocking;
 using NexLock.Application.Common.Interfaces;
 using NexLock.Domain.Interfaces;
 using NexLock.Infrastructure.Persistence;
 using NexLock.Infrastructure.Security;
+using NexLock.Infrastructure.Windows;
 
 namespace NexLock.Infrastructure.Extensions;
 
@@ -46,6 +48,18 @@ public static class InfrastructureServiceExtensions
 
         // --- Application services ---
         services.AddScoped<AuthService>();
+        services.AddScoped<BlockingService>();
+
+        // --- Block rule cache (singleton — shared hot path) ---
+        services.AddSingleton<IBlockRuleCache, BlockRuleCache>();
+
+        // --- Windows enforcement services (singleton — own the monitors' lifetime) ---
+        services.AddSingleton<ProcessTerminationService>();
+        services.AddSingleton<EtwProcessMonitor>();
+        services.AddSingleton<PollingProcessMonitor>();
+
+        // --- Block event writer ---
+        services.AddSingleton<IBlockEventWriter, BlockEventWriter>();
 
         return services;
     }

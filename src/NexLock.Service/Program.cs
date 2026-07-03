@@ -1,4 +1,5 @@
 using NexLock.Infrastructure.Extensions;
+using NexLock.Infrastructure.Windows;
 using NexLock.Service.IPC;
 using NexLock.Service.Workers;
 using NexLock.Shared.Constants;
@@ -14,14 +15,14 @@ builder.Services.AddWindowsService(options =>
     options.ServiceName = AppConstants.ServiceName;
 });
 
-// Infrastructure (DB, repositories, security services)
+// Infrastructure (DB, repositories, security services, block rule cache, monitors)
 builder.Services.AddInfrastructure(AppConstants.DatabasePath);
 
 // IPC server (Named Pipe)
 builder.Services.AddSingleton<IpcServer>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<IpcServer>());
 
-// Core enforcement workers
+// Core enforcement worker
 builder.Services.AddHostedService<EnforcementWorker>();
 
 // Logging: EventLog when running as service, Console when running interactively

@@ -2,23 +2,25 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using MessagePack;
+using NexLock.Application.Blocking;
 using NexLock.Shared.IPC;
 
 namespace NexLock.Service.IPC;
 
 /// <summary>
-/// Named Pipe IPC server.
+/// Named Pipe IPC server — receives commands from the UI process.
 ///
-/// Security design:
-/// - The pipe has a DACL that only allows the current user (or Administrators) to connect.
-/// - The Service validates each request before acting — the UI is untrusted.
-/// - Messages are MessagePack-serialized for type safety and performance.
-/// - Each client connection is handled in its own Task to prevent head-of-line blocking.
+/// Security:
+/// - Pipe ACL: only current user + SYSTEM may connect.
+/// - All payloads are deserialized with MessagePack (typed, not arbitrary JSON).
+/// - Handler registry dispatches by IpcMessageType — no reflection-based dispatch.
 ///
-/// In M2+ this will dispatch messages to handler services (AddBlockRule, etc.).
-/// For M1 it handles Ping and GetServiceStatus to prove the channel works.
+/// Each client connection is handled on its own Task.
+/// The server creates a new pipe instance after each connection (NamedPipeServerStreamAcl).
 /// </summary>
-public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
+public sealed class IpcServer(
+    ILogger<IpcServer> logger,
+    IServiceScopeFactory scopeFactory) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,8 +32,6 @@ public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
             {
                 var pipe = CreateSecurePipeServer();
                 await pipe.WaitForConnectionAsync(stoppingToken);
-
-                // Handle each client on a background task — don't await here
                 _ = HandleClientAsync(pipe, stoppingToken);
             }
             catch (OperationCanceledException)
@@ -52,24 +52,18 @@ public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
 
     private static NamedPipeServerStream CreateSecurePipeServer()
     {
-        // Create a pipe security descriptor: only current user and SYSTEM can connect
         var security = new PipeSecurity();
 
-        // Allow the current user full control
         var currentUser = WindowsIdentity.GetCurrent().User;
         if (currentUser != null)
         {
             security.AddAccessRule(new PipeAccessRule(
-                currentUser,
-                PipeAccessRights.FullControl,
-                AccessControlType.Allow));
+                currentUser, PipeAccessRights.FullControl, AccessControlType.Allow));
         }
 
-        // Allow SYSTEM (for service-to-service communication)
         security.AddAccessRule(new PipeAccessRule(
             new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-            PipeAccessRights.FullControl,
-            AccessControlType.Allow));
+            PipeAccessRights.FullControl, AccessControlType.Allow));
 
         return NamedPipeServerStreamAcl.Create(
             pipeName: IpcConstants.PipeName,
@@ -88,11 +82,11 @@ public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
         {
             try
             {
-                // Read the incoming message
                 var message = await ReadMessageAsync(pipe, ct);
                 if (message == null) return;
 
-                logger.LogDebug("IPC received: {Type} (RequestId={Id})", message.Type, message.RequestId);
+                logger.LogDebug(
+                    "IPC received: {Type} (RequestId={Id})", message.Type, message.RequestId);
 
                 var response = await DispatchAsync(message, ct);
                 await WriteResponseAsync(pipe, response, ct);
@@ -106,17 +100,116 @@ public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
         }
     }
 
-    private static async Task<IpcMessage?> ReadMessageAsync(
-        NamedPipeServerStream pipe,
-        CancellationToken ct)
+    private async Task<IpcResponse> DispatchAsync(IpcMessage message, CancellationToken ct)
     {
-        // 4-byte length prefix + payload
+        using var scope = scopeFactory.CreateScope();
+
+        return message.Type switch
+        {
+            IpcMessageType.Ping => Ok(message.RequestId,
+                MessagePackSerializer.Serialize("Pong")),
+
+            IpcMessageType.GetServiceStatus => Ok(message.RequestId,
+                MessagePackSerializer.Serialize("Running")),
+
+            IpcMessageType.GetBlockRules => await HandleGetBlockRulesAsync(
+                scope, message, ct),
+
+            IpcMessageType.AddBlockRule => await HandleAddBlockRuleAsync(
+                scope, message, ct),
+
+            IpcMessageType.DeleteBlockRule => await HandleDeleteBlockRuleAsync(
+                scope, message, ct),
+
+            IpcMessageType.ToggleBlockRule => await HandleToggleBlockRuleAsync(
+                scope, message, ct),
+
+            _ => Error(message.RequestId, $"Unhandled message type: {message.Type}")
+        };
+    }
+
+    // ── Handlers ──────────────────────────────────────────────────────────────
+
+    private static async Task<IpcResponse> HandleGetBlockRulesAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<BlockingService>();
+        var rules = await svc.GetAllRulesAsync(ct);
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(rules));
+    }
+
+    private static async Task<IpcResponse> HandleAddBlockRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null)
+            return Error(msg.RequestId, "Missing payload");
+
+        try
+        {
+            var request = MessagePackSerializer.Deserialize<AddAppBlockRuleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<BlockingService>();
+
+            var dto = await svc.AddApplicationRuleAsync(new AddAppBlockRuleRequest(
+                request.Name, request.ProcessName, request.ExecutablePath,
+                request.PackageFamilyName, request.Description ?? "", request.Priority), ct);
+
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto.Id));
+        }
+        catch (Exception ex)
+        {
+            return Error(msg.RequestId, ex.Message);
+        }
+    }
+
+    private static async Task<IpcResponse> HandleDeleteBlockRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null)
+            return Error(msg.RequestId, "Missing payload");
+
+        try
+        {
+            var ruleId = MessagePackSerializer.Deserialize<Guid>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<BlockingService>();
+            await svc.DeleteRuleAsync(ruleId, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex)
+        {
+            return Error(msg.RequestId, ex.Message);
+        }
+    }
+
+    private static async Task<IpcResponse> HandleToggleBlockRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null)
+            return Error(msg.RequestId, "Missing payload");
+
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<ToggleRuleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<BlockingService>();
+            await svc.ToggleRuleAsync(req.RuleId, req.Enable, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex)
+        {
+            return Error(msg.RequestId, ex.Message);
+        }
+    }
+
+    // ── Wire protocol ────────────────────────────────────────────────────────
+
+    private static async Task<IpcMessage?> ReadMessageAsync(
+        NamedPipeServerStream pipe, CancellationToken ct)
+    {
         var lengthBuffer = new byte[4];
         var bytesRead = await pipe.ReadAsync(lengthBuffer.AsMemory(), ct);
         if (bytesRead != 4) return null;
 
         var length = BitConverter.ToInt32(lengthBuffer, 0);
-        if (length <= 0 || length > 1_048_576) return null;  // Reject > 1 MB
+        if (length <= 0 || length > 1_048_576) return null;
 
         var payload = new byte[length];
         bytesRead = 0;
@@ -131,40 +224,18 @@ public sealed class IpcServer(ILogger<IpcServer> logger) : BackgroundService
     }
 
     private static async Task WriteResponseAsync(
-        NamedPipeServerStream pipe,
-        IpcResponse response,
-        CancellationToken ct)
+        NamedPipeServerStream pipe, IpcResponse response, CancellationToken ct)
     {
         var payload = MessagePackSerializer.Serialize(response);
         var lengthPrefix = BitConverter.GetBytes(payload.Length);
-
         await pipe.WriteAsync(lengthPrefix.AsMemory(), ct);
         await pipe.WriteAsync(payload.AsMemory(), ct);
         await pipe.FlushAsync(ct);
     }
 
-    private Task<IpcResponse> DispatchAsync(IpcMessage message, CancellationToken ct)
-    {
-        return message.Type switch
-        {
-            IpcMessageType.Ping => Task.FromResult(new IpcResponse
-            {
-                Success = true,
-                RequestId = message.RequestId,
-                Payload = MessagePackSerializer.Serialize("Pong")
-            }),
-            IpcMessageType.GetServiceStatus => Task.FromResult(new IpcResponse
-            {
-                Success = true,
-                RequestId = message.RequestId,
-                Payload = MessagePackSerializer.Serialize("Running")
-            }),
-            _ => Task.FromResult(new IpcResponse
-            {
-                Success = false,
-                ErrorMessage = $"Unknown message type: {message.Type}",
-                RequestId = message.RequestId
-            })
-        };
-    }
+    private static IpcResponse Ok(Guid requestId, byte[]? payload) =>
+        new() { Success = true, RequestId = requestId, Payload = payload };
+
+    private static IpcResponse Error(Guid requestId, string message) =>
+        new() { Success = false, ErrorMessage = message, RequestId = requestId };
 }

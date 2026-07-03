@@ -4,10 +4,11 @@ using Microsoft.Extensions.Hosting;
 using NexLock.Application.Auth;
 using NexLock.Infrastructure.Extensions;
 using NexLock.Shared.Constants;
+using NexLock.UI.Infrastructure;
 using NexLock.UI.ViewModels;
 using NexLock.UI.Views.Auth;
+using NexLock.UI.Views.Shell;
 using WpfApplication = System.Windows.Application;
-using WpfWindow = System.Windows.Window;
 using WpfStartupEventArgs = System.Windows.StartupEventArgs;
 using WpfExitEventArgs = System.Windows.ExitEventArgs;
 
@@ -63,9 +64,13 @@ public partial class App : WpfApplication
                 // Infrastructure
                 services.AddInfrastructure(AppConstants.DatabasePath);
 
+                // IPC client (singleton — shared across ViewModels)
+                services.AddSingleton<IpcClient>();
+
                 // ViewModels
                 services.AddTransient<LoginViewModel>();
                 services.AddTransient<SetupViewModel>();
+                services.AddTransient<BlockRulesViewModel>();
             })
             .Build();
     }
@@ -93,23 +98,8 @@ public partial class App : WpfApplication
 
     private void OnAuthCompleted()
     {
-        // TODO M1.6: Show main shell window
-        // For now, show a placeholder
-        var placeholder = new WpfWindow
-        {
-            Title = "NexLock",
-            Width = 1024,
-            Height = 700,
-            WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen,
-            Background = System.Windows.Media.Brushes.White
-        };
-        placeholder.Content = new System.Windows.Controls.TextBlock
-        {
-            Text = "NexLock — Authentication successful. Main shell coming in next milestone.",
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            VerticalAlignment = System.Windows.VerticalAlignment.Center,
-            FontSize = 16
-        };
-        placeholder.Show();
+        var blockRulesVm = _host!.Services.GetRequiredService<BlockRulesViewModel>();
+        var shell = new MainShellWindow(blockRulesVm);
+        shell.Show();
     }
 }
