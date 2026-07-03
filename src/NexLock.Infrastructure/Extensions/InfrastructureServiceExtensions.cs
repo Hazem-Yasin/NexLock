@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using NexLock.Application.Auth;
 using NexLock.Application.Blocking;
 using NexLock.Application.Common.Interfaces;
+using NexLock.Application.Website;
 using NexLock.Domain.Interfaces;
 using NexLock.Infrastructure.Persistence;
 using NexLock.Infrastructure.Security;
+using NexLock.Infrastructure.Website;
 using NexLock.Infrastructure.Windows;
 
 namespace NexLock.Infrastructure.Extensions;
@@ -60,6 +62,13 @@ public static class InfrastructureServiceExtensions
 
         // --- Block event writer ---
         services.AddSingleton<IBlockEventWriter, BlockEventWriter>();
+
+        // --- Website blocking services ---
+        services.AddScoped<WebsiteBlockingService>();
+        services.AddSingleton<IWebsiteRuleEngine, WebsiteRuleEngine>();
+        services.AddSingleton<IHostsFileManager, HostsFileManager>();
+        services.AddSingleton<IDnsSinkhole, DnsSinkhole>();
+        services.AddSingleton<IWfpEngine, WfpEngine>();
 
         return services;
     }

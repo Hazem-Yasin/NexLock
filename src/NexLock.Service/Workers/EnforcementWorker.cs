@@ -1,5 +1,6 @@
 using NexLock.Application.Blocking;
 using NexLock.Application.Common.Interfaces;
+using NexLock.Application.Website;
 using NexLock.Infrastructure.Windows;
 
 namespace NexLock.Service.Workers;
@@ -24,15 +25,21 @@ public sealed class EnforcementWorker(
     ILogger<EnforcementWorker> logger,
     EtwProcessMonitor etwMonitor,
     PollingProcessMonitor pollingMonitor,
-    BlockingService blockingService) : BackgroundService
+    BlockingService blockingService,
+    WebsiteBlockingService websiteBlockingService,
+    IDnsSinkhole dnsSinkhole,
+    IWfpEngine wfpEngine) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("NexLock enforcement worker starting.");
 
-        // Load active rules into cache before starting monitors
+        // Load active block rules into cache before starting monitors
         await blockingService.RefreshCacheAsync(stoppingToken);
-        logger.LogInformation("Block rule cache loaded.");
+        logger.LogInformation("Application block rule cache loaded.");
+
+        // Initialise website blocking layers
+        await InitialiseWebsiteBlockingAsync(stoppingToken);
 
         // Start ETW monitor (primary — requires admin / LocalSystem)
         var etwStarted = TryStartEtw(stoppingToken);
@@ -72,6 +79,43 @@ public sealed class EnforcementWorker(
 
         await pollingTask;
         logger.LogInformation("Enforcement worker stopped.");
+    }
+
+    private async Task InitialiseWebsiteBlockingAsync(CancellationToken ct)
+    {
+        // 1. Load website rules into in-memory engine + hosts file + DNS sinkhole
+        try
+        {
+            await websiteBlockingService.RefreshAllLayersAsync(ct);
+            logger.LogInformation("Website blocking layers initialised.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to initialise website blocking layers.");
+        }
+
+        // 2. Start DNS sinkhole
+        try
+        {
+            await dnsSinkhole.StartAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex,
+                "DNS sinkhole failed to start (requires admin + port 53 free). " +
+                "Website blocking will rely on hosts file only.");
+        }
+
+        // 3. Initialise WFP
+        try
+        {
+            await wfpEngine.InitialiseAsync(ct);
+            await wfpEngine.SetupDnsRedirectAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "WFP engine failed to initialise. Network-level blocking disabled.");
+        }
     }
 
     private bool TryStartEtw(CancellationToken ct)

@@ -1,0 +1,248 @@
+<UserControl x:Class="NexLock.UI.Views.Website.WebsiteBlockingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:NexLock.UI.ViewModels"
+             Loaded="UserControl_Loaded">
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Website Blocking"
+                       FontSize="20"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"/>
+            <TextBlock Text="Block domains, keywords, or URL patterns across all major browsers."
+                       Foreground="{StaticResource TextMutedBrush}"
+                       FontSize="13"
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Add rule form -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                Margin="0,0,0,16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Row 0: field labels -->
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="Rule Name" FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}"/>
+                <TextBlock Grid.Row="0" Grid.Column="2"
+                           Text="Pattern" FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}"/>
+                <TextBlock Grid.Row="0" Grid.Column="4"
+                           Text="Rule Type" FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}"/>
+
+                <!-- Row 2: inputs -->
+                <TextBox Grid.Row="2" Grid.Column="0"
+                         Text="{Binding NewRuleName, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="e.g. Block Facebook"/>
+
+                <StackPanel Grid.Row="2" Grid.Column="2">
+                    <TextBox Text="{Binding NewPattern, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="e.g. facebook.com | social | *.twitter.* | ^https://reddit"/>
+                    <!-- Allow rule toggle — compact inline -->
+                    <CheckBox Content="Allow rule (whitelist)"
+                              IsChecked="{Binding NewIsAllowRule}"
+                              FontSize="11"
+                              Foreground="{StaticResource TextMutedBrush}"
+                              Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <ComboBox Grid.Row="2" Grid.Column="4"
+                          ItemsSource="{Binding RuleTypes}"
+                          SelectedValuePath="Value"
+                          DisplayMemberPath="Label"
+                          SelectedValue="{Binding NewRuleType}"
+                          VerticalAlignment="Top"/>
+
+                <Button Grid.Row="2" Grid.Column="6"
+                        Content="Add Rule"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="16,8"
+                        VerticalAlignment="Top"
+                        Command="{Binding AddRuleCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Rules list -->
+        <Border Grid.Row="2"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Table header -->
+                <Border Grid.Row="0"
+                        Background="{StaticResource SurfaceBrush}"
+                        CornerRadius="8,8,0,0"
+                        Padding="16,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="120"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Rule Name / Pattern"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="1" Text="Type"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="2" Text="Status"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="3" Text="Mode"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Grid.Column="4" Text="Actions"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{StaticResource TextMutedBrush}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Rows -->
+                <ListView Grid.Row="1"
+                          ItemsSource="{Binding Rules}"
+                          BorderThickness="0"
+                          Background="Transparent"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="16,10"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:WebsiteBlockingViewModel}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="120"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Name + Pattern -->
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="{Binding Pattern}"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+
+                                <!-- Type (int → human label via converter-free approach) -->
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Type}"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center"/>
+
+                                <!-- Status -->
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Status}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Status}" Value="1">
+                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- Mode (Block vs Allow) -->
+                                <TextBlock Grid.Column="3"
+                                           FontSize="12"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Block"/>
+                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAllowRule}" Value="True">
+                                                    <Setter Property="Text" Value="Allow"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- Actions -->
+                                <StackPanel Grid.Column="4"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <Button Content="Toggle"
+                                            FontSize="11"
+                                            Padding="8,4"
+                                            Margin="0,0,6,0"
+                                            Command="{Binding DataContext.ToggleRuleCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ListView}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource PrimaryButton}"/>
+                                    <Button Content="Delete"
+                                            FontSize="11"
+                                            Padding="8,4"
+                                            Background="{StaticResource DangerBrush}"
+                                            Command="{Binding DataContext.DeleteRuleCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ListView}}"
+                                            CommandParameter="{Binding Id}"
+                                            Style="{StaticResource PrimaryButton}"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!-- Status bar -->
+        <TextBlock Grid.Row="3"
+                   Text="{Binding StatusMessage}"
+                   Foreground="{StaticResource TextMutedBrush}"
+                   FontSize="12"
+                   Margin="0,8,0,0"/>
+    </Grid>
+</UserControl>

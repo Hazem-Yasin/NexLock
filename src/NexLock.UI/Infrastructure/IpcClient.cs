@@ -86,6 +86,34 @@ public sealed class IpcClient
                 Enable = enable
             }), ct);
 
+    // ── Website blocking helpers ─────────────────────────────────────────────
+
+    public Task<IpcResponse> GetWebsiteRulesAsync(CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.GetWebsiteRules, null, ct);
+
+    public Task<IpcResponse> AddWebsiteRuleAsync(
+        AddWebsiteRuleIpcRequest request,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.AddWebsiteRule,
+            MessagePackSerializer.Serialize(request), ct);
+
+    public Task<IpcResponse> DeleteWebsiteRuleAsync(
+        Guid ruleId,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.DeleteWebsiteRule,
+            MessagePackSerializer.Serialize(ruleId), ct);
+
+    public Task<IpcResponse> ToggleWebsiteRuleAsync(
+        Guid ruleId,
+        bool enable,
+        CancellationToken ct = default) =>
+        SendAsync(IpcMessageType.ToggleWebsiteRule,
+            MessagePackSerializer.Serialize(new ToggleRuleIpcRequest
+            {
+                RuleId = ruleId,
+                Enable = enable
+            }), ct);
+
     // ── Wire protocol ────────────────────────────────────────────────────────
 
     private static async Task WriteMessageAsync(

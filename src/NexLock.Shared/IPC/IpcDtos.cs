@@ -43,3 +43,30 @@ public sealed class BlockRuleIpcDto
     [Key(12)] public DateTime CreatedAt { get; set; }
     [Key(13)] public DateTime UpdatedAt { get; set; }
 }
+
+[MessagePackObject]
+public sealed class AddWebsiteRuleIpcRequest
+{
+    [Key(0)] public string Name { get; set; } = string.Empty;
+    [Key(1)] public int RuleType { get; set; }  // maps to BlockRuleType
+    [Key(2)] public string Pattern { get; set; } = string.Empty;
+    [Key(3)] public bool IsCaseSensitive { get; set; }
+    [Key(4)] public Guid? CategoryId { get; set; }
+    [Key(5)] public string? Description { get; set; }
+    [Key(6)] public int Priority { get; set; }
+    [Key(7)] public bool IsAllowRule { get; set; }
+}
+
+[MessagePackObject]
+public sealed class WebsiteRuleIpcDto
+{
+    [Key(0)] public Guid Id { get; set; }
+    [Key(1)] public string Name { get; set; } = string.Empty;
+    [Key(2)] public string Description { get; set; } = string.Empty;
+    [Key(3)] public int Type { get; set; }      // maps to BlockRuleType
+    [Key(4)] public int Status { get; set; }    // maps to RuleStatus
+    [Key(5)] public string Pattern { get; set; } = string.Empty;
+    [Key(6)] public bool IsAllowRule { get; set; }
+    [Key(7)] public int Priority { get; set; }
+    [Key(8)] public DateTime CreatedAt { get; set; }
+}

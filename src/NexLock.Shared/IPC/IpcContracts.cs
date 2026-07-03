@@ -65,4 +65,11 @@ public enum IpcMessageType
     // Settings
     GetSettings = 50,
     UpdateSettings = 51,
+
+    // Website blocking
+    GetWebsiteRules   = 60,
+    AddWebsiteRule    = 61,
+    DeleteWebsiteRule = 62,
+    ToggleWebsiteRule = 63,
+    EvaluateUrl       = 64,
 }

@@ -1,18 +1,23 @@
 using System.Windows;
 using System.Windows.Controls;
-using NexLock.UI.Views.Blocking;
 using NexLock.UI.ViewModels;
+using NexLock.UI.Views.Blocking;
+using NexLock.UI.Views.Website;
 
 namespace NexLock.UI.Views.Shell;
 
 public partial class MainShellWindow : Window
 {
     private readonly BlockRulesViewModel _blockRulesVm;
+    private readonly WebsiteBlockingViewModel _websiteVm;
 
-    public MainShellWindow(BlockRulesViewModel blockRulesVm)
+    public MainShellWindow(
+        BlockRulesViewModel blockRulesVm,
+        WebsiteBlockingViewModel websiteVm)
     {
         InitializeComponent();
         _blockRulesVm = blockRulesVm;
+        _websiteVm    = websiteVm;
 
         Loaded += (_, _) => NavigateTo("Blocking");
     }
@@ -28,6 +33,7 @@ public partial class MainShellWindow : Window
         ContentFrame.Content = page switch
         {
             "Blocking" => new BlockRulesPage(_blockRulesVm),
+            "Websites" => new WebsiteBlockingPage(_websiteVm),
             _ => new TextBlock
             {
                 Text = $"{page} — coming soon",

@@ -71,6 +71,7 @@ public partial class App : WpfApplication
                 services.AddTransient<LoginViewModel>();
                 services.AddTransient<SetupViewModel>();
                 services.AddTransient<BlockRulesViewModel>();
+                services.AddTransient<WebsiteBlockingViewModel>();
             })
             .Build();
     }
@@ -99,7 +100,8 @@ public partial class App : WpfApplication
     private void OnAuthCompleted()
     {
         var blockRulesVm = _host!.Services.GetRequiredService<BlockRulesViewModel>();
-        var shell = new MainShellWindow(blockRulesVm);
+        var websiteVm    = _host.Services.GetRequiredService<WebsiteBlockingViewModel>();
+        var shell = new MainShellWindow(blockRulesVm, websiteVm);
         shell.Show();
     }
 }

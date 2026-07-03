@@ -3,6 +3,8 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using MessagePack;
 using NexLock.Application.Blocking;
+using NexLock.Application.Website;
+using NexLock.Domain.Enums;
 using NexLock.Shared.IPC;
 
 namespace NexLock.Service.IPC;
@@ -124,6 +126,18 @@ public sealed class IpcServer(
             IpcMessageType.ToggleBlockRule => await HandleToggleBlockRuleAsync(
                 scope, message, ct),
 
+            IpcMessageType.GetWebsiteRules => await HandleGetWebsiteRulesAsync(
+                scope, message, ct),
+
+            IpcMessageType.AddWebsiteRule => await HandleAddWebsiteRuleAsync(
+                scope, message, ct),
+
+            IpcMessageType.DeleteWebsiteRule => await HandleDeleteWebsiteRuleAsync(
+                scope, message, ct),
+
+            IpcMessageType.ToggleWebsiteRule => await HandleToggleWebsiteRuleAsync(
+                scope, message, ct),
+
             _ => Error(message.RequestId, $"Unhandled message type: {message.Type}")
         };
     }
@@ -231,6 +245,68 @@ public sealed class IpcServer(
         await pipe.WriteAsync(lengthPrefix.AsMemory(), ct);
         await pipe.WriteAsync(payload.AsMemory(), ct);
         await pipe.FlushAsync(ct);
+    }
+
+    // ── Website handlers ─────────────────────────────────────────────────────
+
+    private static async Task<IpcResponse> HandleGetWebsiteRulesAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        var svc = scope.ServiceProvider.GetRequiredService<WebsiteBlockingService>();
+        var rules = await svc.GetAllRulesAsync(ct);
+        var dtos = rules.Select(r => new WebsiteRuleIpcDto
+        {
+            Id = r.Id, Name = r.Name, Description = r.Description,
+            Type = (int)r.Type, Status = (int)r.Status,
+            Pattern = r.Pattern, IsAllowRule = r.IsAllowRule,
+            Priority = r.Priority, CreatedAt = r.CreatedAt
+        }).ToList();
+        return Ok(msg.RequestId, MessagePackSerializer.Serialize(dtos));
+    }
+
+    private static async Task<IpcResponse> HandleAddWebsiteRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<AddWebsiteRuleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<WebsiteBlockingService>();
+            var dto = await svc.AddRuleAsync(new AddWebsiteRuleRequest(
+                req.Name, (BlockRuleType)req.RuleType, req.Pattern,
+                req.IsCaseSensitive, req.CategoryId,
+                req.Description ?? string.Empty, req.Priority, req.IsAllowRule), ct);
+            return Ok(msg.RequestId, MessagePackSerializer.Serialize(dto.Id));
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleDeleteWebsiteRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var ruleId = MessagePackSerializer.Deserialize<Guid>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<WebsiteBlockingService>();
+            await svc.DeleteRuleAsync(ruleId, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
+    }
+
+    private static async Task<IpcResponse> HandleToggleWebsiteRuleAsync(
+        IServiceScope scope, IpcMessage msg, CancellationToken ct)
+    {
+        if (msg.Payload == null) return Error(msg.RequestId, "Missing payload");
+        try
+        {
+            var req = MessagePackSerializer.Deserialize<ToggleRuleIpcRequest>(msg.Payload);
+            var svc = scope.ServiceProvider.GetRequiredService<WebsiteBlockingService>();
+            await svc.ToggleRuleAsync(req.RuleId, req.Enable, ct);
+            return Ok(msg.RequestId, null);
+        }
+        catch (Exception ex) { return Error(msg.RequestId, ex.Message); }
     }
 
     private static IpcResponse Ok(Guid requestId, byte[]? payload) =>
